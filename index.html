@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مختبر الذاكرة الافتراضية وترحيل الصفحات | Virtual Memory &amp; Paging Lab — المبرمج مرتضى</title>
+<meta name="description" content="مختبر حقيقي لخوارزميات استبدال الصفحات FIFO/LRU/OPT/Clock/LFU مع TLB وزمن وصول فعّال وكشف شذوذ Belady وترجمة عناوين — المبرمج مرتضى / Programmer Mortada">
+<style>
+:root{--bg:#070b18;--panel:rgba(255,255,255,.06);--panel2:rgba(255,255,255,.09);--line:rgba(255,255,255,.14);--txt:#eef2ff;--mut:#9fb0d8;--acc:#38bdf8;--acc2:#a78bfa;--good:#34d399;--bad:#fb7185;--warn:#fbbf24;--red:#ef4444}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(900px 500px at 85% -10%,rgba(56,189,248,.25),transparent 60%),radial-gradient(800px 500px at 10% 0%,rgba(167,139,250,.22),transparent 60%),var(--bg);color:var(--txt);min-height:100vh}
+header{padding:22px 18px 8px;max-width:1180px;margin:auto;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.logo{width:58px;height:58px;flex:0 0 auto;animation:float 3.2s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}
+h1{margin:0;font-size:clamp(21px,4vw,34px);line-height:1.25;background:linear-gradient(90deg,#7dd3fc,#c4b5fd,#fda4af);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin-top:4px;font-size:14px}
+.langBtn{margin-inline-start:auto;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer;font-weight:700;transition:.25s}
+.langBtn:hover{transform:translateY(-2px);border-color:var(--acc)}
+main{max-width:1180px;margin:auto;padding:12px 18px 40px;display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;backdrop-filter:blur(14px);box-shadow:0 18px 50px rgba(0,0,0,.35);animation:rise .6s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.card h2{margin:0 0 12px;font-size:19px;display:flex;align-items:center;gap:9px}
+.ic{width:26px;height:26px;display:inline-block;transition:transform .35s}
+.card:hover .ic{transform:rotate(-8deg) scale(1.15)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{background:linear-gradient(160deg,var(--panel2),rgba(255,255,255,.03));border:1px solid var(--line);border-radius:16px;padding:14px;position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;inset-inline-start:0;bottom:0;height:3px;width:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));transform-origin:left;animation:bar 1s ease both}
+@keyframes bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.kpi .v{font-size:clamp(20px,3.4vw,30px);font-weight:800;font-variant-numeric:tabular-nums}
+.kpi .v.pop{animation:pop .35s ease}
+@keyframes pop{40%{transform:scale(1.14);color:var(--acc)}}
+.kpi .l{color:var(--mut);font-size:12.5px;margin-top:3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+label{font-size:13px;color:var(--mut);display:block;margin:10px 0 5px;font-weight:600}
+textarea,input,select{width:100%;background:rgba(0,0,0,.35);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:11px;font-size:16px;font-family:inherit}
+textarea{min-height:74px;resize:vertical;font-variant-numeric:tabular-nums}
+input[type=range]{padding:0;accent-color:var(--acc)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}.row>.shrink{flex:0 0 auto}
+button.act{background:linear-gradient(90deg,#0369a1,#6d28d9);color:#fff;border:0;border-radius:12px;padding:11px 16px;font-weight:800;cursor:pointer;transition:.25s;font-family:inherit}
+button.act:hover{transform:translateY(-2px);filter:brightness(1.15)}
+button.ghost{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:700;font-family:inherit;transition:.25s}
+button.ghost:hover{border-color:var(--acc);transform:translateY(-2px)}
+button.ghost.on{background:linear-gradient(90deg,#0369a1,#6d28d9);color:#fff;border-color:transparent}
+.err{color:var(--bad);font-size:13.5px;min-height:18px;margin-top:6px;font-weight:600}
+.hint{color:var(--mut);font-size:12.5px;line-height:1.7}
+.tape{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.ref{min-width:38px;text-align:center;padding:8px 6px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);font-weight:800;font-variant-numeric:tabular-nums;transition:.3s;position:relative}
+.ref small{display:block;font-size:9px;color:var(--warn);font-weight:700}
+.ref.done{opacity:.45}.ref.cur{border-color:var(--acc);box-shadow:0 0 0 2px rgba(56,189,248,.5);transform:translateY(-4px) scale(1.08)}
+.ref.faultCur{border-color:var(--bad);box-shadow:0 0 0 2px rgba(251,113,133,.55)}
+.frames{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+.frame{width:92px;height:104px;border-radius:16px;border:2px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(0,0,0,.25);transition:.35s;position:relative}
+.frame .pg{font-size:32px;font-weight:900;font-variant-numeric:tabular-nums}
+.frame .meta{font-size:10.5px;color:var(--mut);text-align:center;padding:0 4px}
+.frame.full{border-style:solid;border-color:rgba(56,189,248,.55);background:linear-gradient(165deg,rgba(56,189,248,.18),rgba(167,139,250,.12))}
+.frame.hit{border-color:var(--good);box-shadow:0 0 22px rgba(52,211,153,.45);transform:translateY(-5px)}
+.frame.loaded{border-color:var(--warn);box-shadow:0 0 22px rgba(251,191,36,.5);animation:loadIn .45s ease}
+@keyframes loadIn{from{transform:scale(.8) rotate(-3deg);opacity:.3}to{transform:none;opacity:1}}
+.dirty{position:absolute;top:6px;inset-inline-end:8px;color:var(--warn);font-size:13px}
+.verdict{font-size:16px;font-weight:800;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid var(--line)}
+.verdict .ok{color:var(--good)}.verdict .no{color:var(--bad)}
+table{width:100%;min-width:560px;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 7px;border-bottom:1px solid var(--line);text-align:center}
+th{color:var(--mut);font-size:12px;position:sticky;top:0;background:#101736;z-index:2}
+tr.best td{background:rgba(52,211,153,.12);font-weight:800}
+tr.sel td{background:rgba(56,189,248,.14)}
+tr.best.sel td{background:linear-gradient(90deg,rgba(52,211,153,.28),rgba(56,189,248,.28))}
+.scroll{overflow:auto;max-height:340px;border-radius:12px}
+canvas{width:100%;height:auto;aspect-ratio:640/300;display:block}
+.insights{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.insight{background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px;padding:13px;font-size:13.5px;line-height:1.75}
+.insight b{color:var(--acc)}
+.log{font-size:13px;line-height:1.9;max-height:170px;overflow:auto;color:var(--mut);font-variant-numeric:tabular-nums}
+footer{max-width:1180px;margin:auto;padding:0 18px 110px;color:var(--mut);font-size:14px;line-height:2}
+footer a{color:var(--acc);text-decoration:none;font-weight:700}
+/* Sabouna */
+#sabBtn{position:fixed;bottom:20px;inset-inline-end:20px;width:66px;height:66px;border-radius:50%;border:0;cursor:pointer;z-index:60;background:radial-gradient(circle at 32% 28%,#fca5a5,#ef4444 55%,#991b1b);box-shadow:0 12px 32px rgba(239,68,68,.5);animation:float 3s ease-in-out infinite}
+#sabBtn .eye{position:absolute;top:22px;width:15px;height:19px;background:#fff;border-radius:50%}
+#sabBtn .eye.l{left:15px}#sabBtn .eye.r{right:15px}
+#sabBtn .pupil{position:absolute;left:4px;top:6px;width:7px;height:7px;background:#111827;border-radius:50%;transition:transform .12s}
+#sabPanel{position:fixed;bottom:98px;inset-inline-end:20px;width:min(370px,calc(100vw - 32px));max-height:70vh;display:none;flex-direction:column;z-index:61;background:rgba(13,18,38,.97);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+#sabPanel.open{display:flex;animation:rise .35s ease}
+#sabHead{padding:14px 16px;font-weight:900;background:linear-gradient(90deg,rgba(239,68,68,.35),rgba(124,58,237,.35))}
+#sabMsgs{padding:14px;overflow:auto;display:grid;gap:9px;font-size:14px;line-height:1.7}
+.msg{padding:9px 12px;border-radius:14px;background:var(--panel2);white-space:pre-wrap}
+.msg.me{background:linear-gradient(90deg,#0369a1,#6d28d9);color:#fff;justify-self:end}
+#sabQuick{display:flex;gap:7px;flex-wrap:wrap;padding:0 14px 10px}
+#sabQuick button{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:10px 13px;min-height:40px;cursor:pointer;font-size:12.5px;font-family:inherit}
+#sabForm{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+#sabForm input{flex:1}#sabForm button{flex:0 0 auto}
+@media(max-width:820px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.frame{width:calc(33% - 9px);min-width:82px;max-width:118px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="10" width="52" height="44" rx="8" fill="none" stroke="#38bdf8" stroke-width="3"/><path d="M6 25h52M6 40h52M23 10v44M41 10v44" stroke="#a78bfa" stroke-width="2.5"/><circle cx="32" cy="32" r="7" fill="#ef4444"><animate attributeName="r" values="6;8;6" dur="2s" repeatCount="indefinite"/></circle></svg>
+<div><h1 data-i="title"></h1><div class="sub" data-i="subtitle"></div></div>
+<button class="langBtn" id="langBtn">English</button>
+</header>
+<main>
+<section class="card" aria-label="dashboard">
+<h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"><animate attributeName="stroke-dashoffset" values="40;0" dur="1.6s" repeatCount="indefinite"/></path></svg><span data-i="dash"></span></h2>
+<div class="kpis" id="kpis"></div>
+<p class="hint" id="dashNote"></p>
+</section>
+
+<section class="card">
+<h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><circle cx="12" cy="12" r="3"><animate attributeName="r" values="2.4;3.6;2.4" dur="2s" repeatCount="indefinite"/></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span data-i="setup"></span></h2>
+<label for="refs" data-i="refsL"></label>
+<textarea id="refs" dir="ltr">7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2, 1, 2, 0, 1, 7, 0, 1</textarea>
+<div class="hint" data-i="refsHint"></div>
+<div class="row" style="margin-top:10px">
+<button class="ghost shrink" data-preset="textbook" data-i="pText"></button>
+<button class="ghost shrink" data-preset="belady" data-i="pBelady"></button>
+<button class="ghost shrink" data-preset="loop" data-i="pLoop"></button>
+<button class="ghost shrink" data-preset="dirty" data-i="pDirty"></button>
+</div>
+<div class="grid2">
+<div>
+<label for="frames"><span data-i="framesL"></span>: <b id="framesVal">3</b></label>
+<input type="range" id="frames" min="1" max="12" value="3">
+<label for="tlbSize"><span data-i="tlbL"></span>: <b id="tlbVal">4</b></label>
+<input type="range" id="tlbSize" min="0" max="16" value="4">
+<label data-i="algoL"></label>
+<div class="row" id="algoRow"></div>
+</div>
+<div>
+<div class="row">
+<div><label for="tlbTime" data-i="tlbTimeL"></label><input type="number" id="tlbTime" value="20" min="0" step="1"></div>
+<div><label for="memTime" data-i="memTimeL"></label><input type="number" id="memTime" value="100" min="1" step="1"></div>
+</div>
+<div class="row">
+<div><label for="faultTime" data-i="faultTimeL"></label><input type="number" id="faultTime" value="8000" min="0" step="100"></div>
+<div><label for="wbTime" data-i="wbTimeL"></label><input type="number" id="wbTime" value="4000" min="0" step="100"></div>
+</div>
+<label data-i="genL"></label>
+<div class="row">
+<div><input type="number" id="genLen" value="40" min="5" max="500" aria-label="length"></div>
+<div><input type="number" id="genPages" value="12" min="2" max="200" aria-label="pages"></div>
+<div><input type="number" id="genSeed" value="42" min="1" aria-label="seed"></div>
+<button class="ghost shrink" id="genBtn" data-i="genBtn"></button>
+</div>
+<div class="hint" data-i="genHint"></div>
+</div>
+</div>
+<div class="err" id="err" role="alert"></div>
+<div class="row">
+<button class="act" id="runBtn" data-i="run"></button>
+<button class="ghost shrink" id="saveBtn" data-i="save"></button>
+<button class="ghost shrink" id="csvBtn" data-i="csv"></button>
+<button class="ghost shrink" id="jsonBtn" data-i="json"></button>
+</div>
+</section>
+
+<section class="card">
+<h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M8 5v14M16 5v14"><animate attributeName="opacity" values="1;.35;1" dur="2.2s" repeatCount="indefinite"/></path></svg><span data-i="playTitle"></span></h2>
+<div class="tape" id="tape" dir="ltr"></div>
+<div class="frames" id="framesViz"></div>
+<div class="verdict" id="verdict"></div>
+<div class="row" style="margin-top:12px">
+<button class="ghost shrink" id="resetBtn" data-i="reset"></button>
+<button class="ghost shrink" id="backBtn" data-i="back"></button>
+<button class="act shrink" id="stepBtn" data-i="step"></button>
+<button class="ghost shrink" id="playBtn" data-i="play"></button>
+<button class="ghost shrink" id="endBtn" data-i="end"></button>
+</div>
+<label for="speed"><span data-i="speedL"></span></label>
+<input type="range" id="speed" dir="ltr" min="150" max="1800" step="50" value="750">
+</section>
+
+<div class="grid2">
+<section class="card"><h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" aria-hidden="true"><path d="M4 20V12M10 20V5M16 20v-6M22 20H2"/></svg><span data-i="chartAlgo"></span></h2><canvas id="chartAlgo" width="640" height="300" role="img" aria-label="Page faults by algorithm chart"></canvas></section>
+<section class="card"><h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" aria-hidden="true"><path d="M3 18c5-9 9-11 18-12M3 21h18"/></svg><span data-i="chartFrames"></span></h2><canvas id="chartFrames" width="640" height="300" role="img" aria-label="Faults versus frame count chart"></canvas><p class="hint" data-i="chartFramesHint"></p></section>
+</div>
+
+<section class="card"><h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i="compare"></span></h2><div class="scroll"><table id="compareTable"></table></div></section>
+
+<section class="card"><h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span data-i="insights"></span></h2><div class="insights" id="insights"></div></section>
+
+<section class="card">
+<h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2" aria-hidden="true"><path d="M5 12h11M12 5l7 7-7 7"/></svg><span data-i="addrTitle"></span></h2>
+<div class="row">
+<div><label for="va" data-i="vaL"></label><input id="va" value="0x2A3F" dir="ltr"></div>
+<div><label for="pageSize" data-i="pageSizeL"></label>
+<select id="pageSize"><option value="1024">1 KB</option><option value="4096" selected>4 KB</option><option value="16384">16 KB</option><option value="65536">64 KB</option><option value="2097152">2 MB</option></select></div>
+<button class="act shrink" id="addrBtn" data-i="translate"></button>
+</div>
+<div class="verdict" id="addrOut" style="margin-top:12px"></div>
+<p class="hint" data-i="addrHint"></p>
+</section>
+
+<section class="card"><h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg><span data-i="stepsTitle"></span></h2><p class="hint" data-i="stepsLegend"></p><div class="scroll"><table id="stepsTable"></table></div></section>
+<section class="card"><h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#9fb0d8" stroke-width="2" aria-hidden="true"><path d="M12 8v5l3 2M12 21a9 9 0 1 1 9-9"/></svg><span data-i="logTitle"></span></h2><div class="log" id="log"></div></section>
+</main>
+<footer>
+<div><b data-i="credit"></b></div>
+<div>📷 <span data-i="instaLabel"></span>: <a href="https://instagram.com/hd34" target="_blank" rel="noopener">@hd34</a></div>
+<div>📞 <a href="tel:+17633422732">+17633422732</a> · <a href="tel:+447576061496">+447576061496</a></div>
+</footer>
+
+<button id="sabBtn" aria-label="Sabouna AI" aria-expanded="false" aria-controls="sabPanel"><span class="eye l"><span class="pupil"></span></span><span class="eye r"><span class="pupil"></span></span></button>
+<div id="sabPanel" role="dialog" aria-label="Sabouna AI">
+<div id="sabHead">🔴 صابونة AI — Sabouna AI</div>
+<div id="sabMsgs" aria-live="polite"></div>
+<div id="sabQuick"></div>
+<form id="sabForm"><input id="sabInput" autocomplete="off" aria-label="Sabouna AI message"><button class="act shrink" type="submit" aria-label="Send">➤</button></form>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const ALGOS=["FIFO","LRU","OPT","CLOCK","LFU"];
+const storeGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const storeSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let lang=storeGet("vm-lang")||"ar"; if(lang!=="ar"&&lang!=="en")lang="ar";
+const I={
+ar:{title:"مختبر الذاكرة الافتراضية وترحيل الصفحات",subtitle:"خوارزميات استبدال صفحات حقيقية + TLB + زمن وصول فعّال — المبرمج مرتضى / Programmer Mortada",dash:"لوحة التحكم الحية",setup:"الإعدادات وسلسلة المراجع",refsL:"سلسلة مراجع الصفحات (أرقام مفصولة بفواصل أو مسافات)",refsHint:"أضف w بعد الرقم لكتابة تجعل الصفحة متّسخة، مثل 5w. حتى 500 مرجع، أرقام صفحات 0–9999. كل الحسابات محلية في متصفحك.",pText:"مثال الكتاب المدرسي",pBelady:"مثال Belady",pLoop:"حلقة تكرار",pDirty:"كتابة واتّساخ",framesL:"عدد الإطارات (Frames)",tlbL:"حجم TLB (مداخل، 0 = معطّل)",algoL:"الخوارزمية المعروضة في التشغيل",tlbTimeL:"زمن TLB (ns)",memTimeL:"زمن الذاكرة (ns)",faultTimeL:"خدمة خطأ الصفحة (µs)",wbTimeL:"كتابة راجعة إضافية (µs)",genL:"توليد نمط محلية: الطول / الصفحات / البذرة",genBtn:"ولّد النمط",genHint:"نمط محلية مولّد ببذرة ثابتة قابلة لإعادة الإنتاج (80% مراجع داخل نافذة عمل متحركة) — يُكتب في الحقل أعلاه لتراه وتعدّله، وليس بيانات مقاسة.",run:"▶ احسب وقارن الخوارزميات الخمس",save:"💾 حفظ السيناريو",csv:"⬇ CSV الخطوات",json:"⬇ JSON كامل",playTitle:"تشغيل خطوة بخطوة — الإطارات الفعلية",reset:"⏮ إعادة",back:"◀ خطوة للخلف",step:"خطوة ▶",play:"▶ تشغيل تلقائي",pause:"⏸ إيقاف",end:"⏭ للنهاية",speedL:"سرعة التشغيل (يمين = أبطأ)",chartAlgo:"أخطاء الصفحات حسب الخوارزمية",chartFrames:"الأخطاء مقابل عدد الإطارات (1–10)",chartFramesHint:"إذا ارتفع منحنى FIFO عند زيادة الإطارات فهذا شذوذ Belady الحقيقي في بياناتك.",compare:"مقارنة الخوارزميات الخمس على نفس البيانات",insights:"رؤى محسوبة من بياناتك",addrTitle:"ترجمة عنوان افتراضي إلى فعلي",vaL:"العنوان الافتراضي (عشري أو 0x سداسي عشري)",pageSizeL:"حجم الصفحة",translate:"ترجم العنوان",addrHint:"الترجمة تستخدم خريطة الإطارات عند خطوة التشغيل الحالية: رقم الصفحة = العنوان ÷ حجم الصفحة، والإزاحة = الباقي. إن لم تكن الصفحة مقيمة فالنتيجة خطأ صفحة صادق، لا عنوان مُختلق.",stepsTitle:"جدول الخطوات الكامل للخوارزمية المختارة",logTitle:"سجل الأحداث",credit:"المبرمج مرتضى / Programmer Mortada",instaLabel:"إنستغرام",
+kProcessed:"مراجع مُعالجة",kFaults:"أخطاء صفحات حتى الآن",kFaultRate:"معدل الخطأ",kHits:"إصابات",kHitRate:"معدل الإصابة",kWb:"كتابات راجعة (متّسخة)",kTlb:"إصابة TLB",kEat:"زمن الوصول الفعّال EAT",
+thAlgo:"الخوارزمية",thFaults:"الأخطاء",thRate:"معدل الخطأ",thHits:"الإصابات",thWb:"كتابات راجعة",thTlb:"TLB %",thEat:"EAT",thStep:"#",thRef:"المرجع",thResult:"النتيجة",thEvicted:"المُرحَّلة",thFrames:"الإطارات بعد الخطوة",
+hit:"إصابة",fault:"خطأ صفحة",none:"—",write:"كتابة",read:"قراءة",
+errEmpty:"أدخل سلسلة مراجع واحدة على الأقل.",errBad:"مرجع غير صالح: «{x}» — استخدم أرقاماً صحيحة 0–9999 مع w اختيارية للكتابة.",errMany:"الحد الأقصى 500 مرجع.",errTimes:"الأزمنة يجب أن تكون أرقاماً بين 0 و1,000,000,000 وزمن الذاكرة أكبر من صفر.",saved:"حُفظ السيناريو في متصفحك وسيُستعاد عند فتح الصفحة.",loaded:"استُعيد سيناريوك المحفوظ.",
+ready:"جاهز: اضغط «خطوة» أو «تشغيل تلقائي» لمشاهدة الإطارات تتغير مرجعاً بعد مرجع.",emptyFrame:"فارغ",dirtyT:"متّسخة — ستُكتب راجعة عند الترحيل",refBit:"بت مرجع",freq:"تكرار",loadedAt:"حُمّلت عند خطوة",lastUse:"آخر استخدام خطوة",
+vHit:"الخطوة {i}: الصفحة {p} مقيمة أصلاً — إصابة، بلا خطأ.",vFault:"الخطوة {i}: الصفحة {p} غير مقيمة — خطأ صفحة.",vEvict:" رُحّلت الصفحة {e}{wb} وحلّت {p} مكانها.",vWb:" (متّسخة: كتابة راجعة للقرص)",vFree:" وُضعت في إطار فارغ.",vTlbHit:" TLB: إصابة.",vTlbMiss:" TLB: إخفاق.",
+bestT:"الأفضل على بياناتك",bestB:"{a} بأقل أخطاء ({f} من {n}). OPT حدّ نظري أدنى لا يمكن تحقيقه عملياً لأنه يعرف المستقبل.",beladyT:"شذوذ Belady (FIFO)",beladyYes:"موجود فعلاً في بياناتك: أخطاء FIFO ترتفع من {f1} عند {n1} إطارات إلى {f2} عند {n2} إطارات — إطارات أكثر، أخطاء أكثر!",beladyNo:"غير موجود في بياناتك ضمن 1–10 إطارات: أخطاء FIFO لا ترتفع أبداً مع زيادة الإطارات هنا. جرّب مثال Belady لتراه.",wsT:"مجموعة العمل (نافذة {w})",wsB:"متوسط الصفحات المميزة في أي {w} مراجع متتالية = {avg}، والأقصى {max}. إطاراتك الحالية {fr}.",thrashT:"خطر التخبّط (Thrashing)",thrashHi:"عالٍ: معدل خطأ {a} الكلي {r}% (فوق عتبة 50%) مع إطارات ({fr}) أقل من متوسط مجموعة العمل ({ws}) — العملية تقضي وقتها في الترحيل.",thrashLo:"منخفض على هذه البيانات: معدل خطأ {a} الكلي {r}% والإطارات {fr} مقابل متوسط مجموعة عمل {ws} (عالٍ فقط فوق 50% وإطارات أقل من المتوسط).",uniqT:"الصفحات المميزة",uniqB:"{u} صفحة مميزة في {n} مرجعاً؛ أقصى إطارات مفيدة هنا {u} (بعدها لا أخطاء إلا الأولى الإلزامية).",eatT:"كيف حُسب EAT؟",eatB:"من عدّاداتك الفعلية: إصابة TLB = {tt}+{mt}ns، إخفاق TLB مع صفحة مقيمة = {tt}+2×{mt}ns، خطأ صفحة يضيف {ft}µs (+{wb}µs عند كتابة راجعة). المتوسط على المراجع المُعالجة.",
+addrPage:"رقم الصفحة",addrOff:"الإزاحة",addrFrame:"الإطار",addrPhys:"العنوان الفعلي",addrFault:"الصفحة {p} غير مقيمة عند الخطوة الحالية — خطأ صفحة، لا يوجد عنوان فعلي بعد.",addrBad:"عنوان غير صالح: أدخل عدداً عشرياً أو 0x سداسياً عشرياً غير سالب.",addrBits:"بتات الإزاحة: {b}",
+logRun:"حُسبت الخوارزميات الخمس على {n} مرجعاً و{fr} إطارات.",logStep:"خطوة {i}: صفحة {p} — {r}.",logGen:"وُلّد نمط محلية بطول {n} وبذرة {s}.",logLang:"بُدّلت اللغة إلى العربية.",
+framesWord:"إطارات",tlbOff:"TLB معطّل",dirtyWord:"متّسخة",offWord:"معطّل",stale:"⚠ غيّرت الإعدادات — اضغط «احسب وقارن» لتطبيقها على اللوحة والجداول.",stepsLegend:"الأخضر = الأقل أخطاء، الأزرق = الخوارزمية المحددة/الخطوة الحالية، * = صفحة متّسخة مقيمة، ● = كتابة راجعة عند الترحيل.",thrashMid:"متوسط: معدل خطأ {a} الكلي {r}% والإطارات {fr} مقابل متوسط مجموعة العمل {ws}. القاعدة: عالٍ فقط إذا تجاوز المعدل 50% وكانت الإطارات أقل من متوسط مجموعة العمل.",eatBOff:"TLB معطّل عندك: كل وصول يكلّف قراءة جدول الصفحات + البيانات = 2×{mt}ns، وخطأ الصفحة يضيف {ft}µs (+{wb}µs عند كتابة راجعة). المتوسط على المراجع المُعالجة في اللوحة، وعلى كل المراجع في جدول المقارنة.",q1:"ما هذا المشروع؟",q2:"كيف أستخدمه؟",q3:"ماذا تعني نتائجي؟",q4:"ما شذوذ Belady؟",askPh:"اسأل صابونة عن المشروع أو بياناتك…"},
+en:{title:"Virtual Memory & Paging Lab",subtitle:"Real page-replacement algorithms + TLB + effective access time — Programmer Mortada / المبرمج مرتضى",dash:"Live Dashboard",setup:"Setup & Reference String",refsL:"Page reference string (numbers separated by commas or spaces)",refsHint:"Add w after a number for a write that dirties the page, e.g. 5w. Up to 500 references, pages 0–9999. All computation is local in your browser.",pText:"Textbook example",pBelady:"Belady example",pLoop:"Loop pattern",pDirty:"Writes & dirty",framesL:"Frames",tlbL:"TLB size (entries, 0 = off)",algoL:"Algorithm shown in playback",tlbTimeL:"TLB time (ns)",memTimeL:"Memory time (ns)",faultTimeL:"Page-fault service (µs)",wbTimeL:"Extra write-back (µs)",genL:"Generate locality pattern: length / pages / seed",genBtn:"Generate",genHint:"A seeded, reproducible locality pattern (80% of references inside a moving working window) — written into the field above so you can see and edit it; it is not measured data.",run:"▶ Compute & compare all five algorithms",save:"💾 Save scenario",csv:"⬇ Steps CSV",json:"⬇ Full JSON",playTitle:"Step-by-step playback — real frames",reset:"⏮ Reset",back:"◀ Step back",step:"Step ▶",play:"▶ Auto-play",pause:"⏸ Pause",end:"⏭ To end",speedL:"Playback speed (right = slower)",chartAlgo:"Page faults by algorithm",chartFrames:"Faults vs frame count (1–10)",chartFramesHint:"If the FIFO curve rises as frames increase, that is real Belady's anomaly in your data.",compare:"All five algorithms on the same data",insights:"Insights computed from your data",addrTitle:"Virtual → physical address translation",vaL:"Virtual address (decimal or 0x hex)",pageSizeL:"Page size",translate:"Translate",addrHint:"Translation uses the frame map at the current playback step: page = address ÷ page size, offset = remainder. If the page is not resident the honest result is a page fault, not an invented address.",stepsTitle:"Full step table for the selected algorithm",logTitle:"Event log",credit:"Programmer Mortada / المبرمج مرتضى",instaLabel:"Instagram",
+kProcessed:"References processed",kFaults:"Page faults so far",kFaultRate:"Fault rate",kHits:"Hits",kHitRate:"Hit rate",kWb:"Write-backs (dirty)",kTlb:"TLB hit rate",kEat:"Effective access time",
+thAlgo:"Algorithm",thFaults:"Faults",thRate:"Fault rate",thHits:"Hits",thWb:"Write-backs",thTlb:"TLB %",thEat:"EAT",thStep:"#",thRef:"Ref",thResult:"Result",thEvicted:"Evicted",thFrames:"Frames after step",
+hit:"Hit",fault:"Page fault",none:"—",write:"write",read:"read",
+errEmpty:"Enter at least one reference.",errBad:"Invalid reference: “{x}” — use integers 0–9999 with optional w for write.",errMany:"Maximum 500 references.",errTimes:"Times must be numbers between 0 and 1,000,000,000 and memory time must be above zero.",saved:"Scenario saved in your browser; it will be restored on reload.",loaded:"Your saved scenario was restored.",
+ready:"Ready: press Step or Auto-play to watch the frames change reference by reference.",emptyFrame:"empty",dirtyT:"dirty — written back on eviction",refBit:"ref bit",freq:"freq",loadedAt:"loaded at step",lastUse:"last used step",
+vHit:"Step {i}: page {p} is already resident — hit, no fault.",vFault:"Step {i}: page {p} is not resident — page fault.",vEvict:" Page {e} was evicted{wb} and {p} took its frame.",vWb:" (dirty: written back to disk)",vFree:" Placed in an empty frame.",vTlbHit:" TLB: hit.",vTlbMiss:" TLB: miss.",
+bestT:"Best on your data",bestB:"{a} with the fewest faults ({f} of {n}). OPT is a theoretical lower bound — it knows the future, so no real system can run it.",beladyT:"Belady's anomaly (FIFO)",beladyYes:"Present in your data: FIFO faults rise from {f1} at {n1} frames to {f2} at {n2} frames — more frames, more faults!",beladyNo:"Not present in your data for 1–10 frames: FIFO faults never rise as frames increase here. Try the Belady preset to see it.",wsT:"Working set (window {w})",wsB:"Average distinct pages in any {w} consecutive references = {avg}, max {max}. Your current frames: {fr}.",thrashT:"Thrashing risk",thrashHi:"High: {a} full-run fault rate {r}% (above the 50% threshold) with frames ({fr}) below the average working set ({ws}) — the process spends its time paging.",thrashLo:"Low on this data: {a} full-run fault rate {r}%, {fr} frames vs average working set {ws} (High only above 50% with frames below the average).",uniqT:"Distinct pages",uniqB:"{u} distinct pages in {n} references; the most useful frames here is {u} (beyond that only compulsory first faults remain).",eatT:"How is EAT computed?",eatB:"From your real counters: TLB hit = {tt}+{mt}ns, TLB miss with resident page = {tt}+2×{mt}ns, a page fault adds {ft}µs (+{wb}µs on write-back). Averaged over processed references.",
+addrPage:"Page number",addrOff:"Offset",addrFrame:"Frame",addrPhys:"Physical address",addrFault:"Page {p} is not resident at the current step — page fault, no physical address yet.",addrBad:"Invalid address: enter a non-negative decimal or 0x hex number.",addrBits:"Offset bits: {b}",
+logRun:"Computed all five algorithms on {n} references with {fr} frames.",logStep:"Step {i}: page {p} — {r}.",logGen:"Generated a locality pattern of length {n} with seed {s}.",logLang:"Language switched to English.",
+framesWord:"frames",tlbOff:"TLB off",dirtyWord:"dirty",offWord:"off",stale:"⚠ Settings changed — press \u201cCompute & compare\u201d to apply them to the dashboard and tables.",stepsLegend:"Green = fewest faults, blue = selected algorithm / current step, * = resident dirty page, ● = write-back on eviction.",thrashMid:"Moderate: {a} full-run fault rate is {r}% with {fr} frames vs average working set {ws}. Rule: High only when the rate exceeds 50% and frames are below the average working set.",eatBOff:"Your TLB is off: every access costs a page-table read + data = 2×{mt}ns, a page fault adds {ft}µs (+{wb}µs on write-back). Averaged over processed references in the dashboard, and over all references in the comparison table.",q1:"What is this project?",q2:"How do I use it?",q3:"What do my results mean?",q4:"What is Belady's anomaly?",askPh:"Ask Sabouna about the project or your data…"}
+};
+const t=(k,v)=>{let s=(I[lang]&&I[lang][k])||I.en[k]||k;if(v)for(const x in v)s=s.replaceAll("{"+x+"}",v[x]);return s};
+const fmt=(x,d=1)=>Number(x).toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:0});
+function fmtTime(ns){if(ns<999.5)return fmt(ns,0)+" ns";if(ns<999500)return fmt(ns/1000,2)+" µs";return fmt(ns/1e6,3)+" ms"}
+
+/* ===== Pure simulation core (also unit-tested externally) ===== */
+function parseRefs(str){
+  const toks=String(str).split(/[\s,;]+/).filter(x=>x.length);
+  if(!toks.length)return{error:"empty"};
+  if(toks.length>500)return{error:"many"};
+  const refs=[];
+  for(const tok of toks){
+    const m=/^(\d+)([wW])?$/.exec(tok);
+    if(!m||+m[1]>9999)return{error:"bad",tok};
+    refs.push({page:+m[1],write:!!m[2]});
+  }
+  return{refs};
+}
+function simulate(refs,frameCount,algo,tlbSize){
+  const slots=Array.from({length:frameCount},()=>null); // {page,dirty,loadedAt,lastUse,refBit}
+  const freq={}; let clockHand=0;
+  const tlb=[]; // LRU order, last = MRU
+  const steps=[]; let faults=0,hits=0,writebacks=0,tlbHits=0,tlbMisses=0;
+  refs.forEach((ref,i)=>{
+    freq[ref.page]=(freq[ref.page]||0)+1;
+    let tlbHit=false;
+    if(tlbSize>0){
+      const ti=tlb.indexOf(ref.page);
+      if(ti>=0){tlbHit=true;tlbHits++;tlb.splice(ti,1);tlb.push(ref.page);}
+      else tlbMisses++;
+    }
+    const idx=slots.findIndex(s=>s&&s.page===ref.page);
+    let evicted=null,writeback=false,loadedIdx=-1;
+    if(idx>=0){
+      hits++;const s=slots[idx];s.lastUse=i;s.refBit=1;if(ref.write)s.dirty=true;loadedIdx=idx;
+    }else{
+      faults++;
+      let target=slots.findIndex(s=>!s);
+      if(target<0){
+        if(algo==="FIFO")target=slots.reduce((b,s,j)=>s.loadedAt<slots[b].loadedAt?j:b,0);
+        else if(algo==="LRU")target=slots.reduce((b,s,j)=>s.lastUse<slots[b].lastUse?j:b,0);
+        else if(algo==="OPT"){
+          let best=-1;target=0;
+          slots.forEach((s,j)=>{let nxt=Infinity;for(let k=i+1;k<refs.length;k++)if(refs[k].page===s.page){nxt=k;break;}
+            if(nxt>best){best=nxt;target=j;}});
+        }
+        else if(algo==="LFU")target=slots.reduce((b,s,j)=>{
+          const fs=freq[s.page]||0,fb=freq[slots[b].page]||0;
+          return(fs<fb||(fs===fb&&s.lastUse<slots[b].lastUse))?j:b;},0);
+        else if(algo==="CLOCK"){
+          while(slots[clockHand].refBit===1){slots[clockHand].refBit=0;clockHand=(clockHand+1)%frameCount;}
+          target=clockHand;clockHand=(clockHand+1)%frameCount;
+        }
+        evicted=slots[target].page;
+        if(slots[target].dirty){writeback=true;writebacks++;}
+        const ti=tlb.indexOf(evicted);if(ti>=0)tlb.splice(ti,1);
+      }
+      slots[target]={page:ref.page,dirty:!!ref.write,loadedAt:i,lastUse:i,refBit:1};
+      loadedIdx=target;
+    }
+    if(tlbSize>0&&!tlbHit){
+      if(!tlb.includes(ref.page)){tlb.push(ref.page);if(tlb.length>tlbSize)tlb.shift();}
+    }
+    steps.push({i,page:ref.page,write:!!ref.write,hit:idx>=0,evicted,writeback,tlbHit,frameIdx:loadedIdx,
+      frames:slots.map(s=>s?{page:s.page,dirty:s.dirty,refBit:s.refBit,loadedAt:s.loadedAt,lastUse:s.lastUse,freq:freq[s.page]||0}:null),
+      faultsSoFar:faults,hitsSoFar:hits,writebacksSoFar:writebacks,tlbHitsSoFar:tlbHits,tlbMissesSoFar:tlbMisses});
+  });
+  return{algo,steps,faults,hits,writebacks,tlbHits,tlbMisses,finalFrames:steps.length?steps[steps.length-1].frames:slots};
+}
+function eatNs(processed,tlbHits,tlbMisses,faults,writebacks,cfg){
+  if(!processed)return 0;
+  const tlbOn=cfg.tlbSize>0;
+  const hitCost=(tlbOn?cfg.tlbTime:0)+cfg.memTime;
+  const missCost=(tlbOn?cfg.tlbTime:0)+2*cfg.memTime;
+  const total=tlbHits*hitCost+(tlbOn?tlbMisses:processed)*missCost
+    +faults*cfg.faultTime*1000+writebacks*cfg.wbTime*1000;
+  return total/processed;
+}
+function workingSet(refs,w){
+  if(!refs.length)return{avg:0,max:0};
+  const win=Math.min(w,refs.length);let sum=0,max=0,count=0;
+  for(let i=0;i+win<=refs.length;i++){const u=new Set(refs.slice(i,i+win).map(r=>r.page)).size;sum+=u;max=Math.max(max,u);count++;}
+  return{avg:count?sum/count:0,max};
+}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
+function genLocality(len,pages,seed){
+  const rnd=mulberry32(seed);const out=[];let center=Math.floor(rnd()*pages);
+  const win=Math.max(2,Math.round(pages/4));
+  for(let i=0;i<len;i++){
+    if(rnd()<0.06)center=Math.floor(rnd()*pages);
+    let p;
+    if(rnd()<0.8)p=(center+Math.floor(rnd()*win))%pages;else p=Math.floor(rnd()*pages);
+    out.push(p);
+  }
+  return out;
+}
+/* ===== End pure core ===== */
+
+let state={refs:[],results:{},algo:"LRU",step:0,playing:false,timer:null,cfg:null,log:[],stale:false,lastErr:null};
+function readCfg(){
+  return{frames:+$("frames").value,tlbSize:+$("tlbSize").value,tlbTime:+$("tlbTime").value,memTime:+$("memTime").value,faultTime:+$("faultTime").value,wbTime:+$("wbTime").value};
+}
+function addLog(msg){state.log.unshift(new Date().toLocaleTimeString(lang==="ar"?"ar-EG":"en-US")+" — "+msg);state.log=state.log.slice(0,40);$("log").innerHTML=state.log.map(x=>"<div>"+x.replace(/</g,"&lt;")+"</div>").join("")}
+function setErr(key,params){state.lastErr=key?{key,params}:null;$("err").style.color="";$("err").textContent=key?t(key,params):""}
+function computeAll(announce=true,resetStep=false){
+  const parsed=parseRefs($("refs").value);
+  const cfg=readCfg();
+  if(parsed.error){setErr(parsed.error==="empty"?"errEmpty":parsed.error==="many"?"errMany":"errBad",{x:parsed.tok});state.stale=true;if(state.refs.length)renderKpis();return false}
+  if([cfg.tlbTime,cfg.memTime,cfg.faultTime,cfg.wbTime].some(x=>!isFinite(x)||x<0||x>1e9)||cfg.memTime<=0){setErr("errTimes");state.stale=true;if(state.refs.length)renderKpis();return false}
+  setErr(null);state.stale=false;if(resetStep)state.step=0;
+  state.refs=parsed.refs;state.cfg=cfg;state.results={};
+  for(const a of ALGOS)state.results[a]=simulate(state.refs,cfg.frames,a,cfg.tlbSize);
+  state.step=Math.min(state.step,state.refs.length);
+  if(announce)addLog(t("logRun",{n:state.refs.length,fr:cfg.frames}));
+  renderAll();return true;
+}
+function cur(){return state.results[state.algo]}
+function upto(){
+  const r=cur();if(!r||state.step===0)return{processed:0,faults:0,hits:0,wb:0,tlbH:0,tlbM:0,frames:Array.from({length:state.cfg?state.cfg.frames:3},()=>null),last:null};
+  const s=r.steps[state.step-1];
+  return{processed:state.step,faults:s.faultsSoFar,hits:s.hitsSoFar,wb:s.writebacksSoFar,tlbH:s.tlbHitsSoFar,tlbM:s.tlbMissesSoFar,frames:s.frames,last:s};
+}
+function renderKpis(){
+  const u=upto(),cfg=state.cfg||readCfg();
+  const eat=eatNs(u.processed,u.tlbH,u.tlbM,u.faults,u.wb,cfg);
+  const items=[
+    [u.processed+" / "+state.refs.length,t("kProcessed")],
+    [u.faults,t("kFaults")],
+    [u.processed?fmt(u.faults/u.processed*100,1)+"%":"—",t("kFaultRate")],
+    [u.hits,t("kHits")],
+    [u.processed?fmt(u.hits/u.processed*100,1)+"%":"—",t("kHitRate")],
+    [u.wb,t("kWb")],
+    [cfg.tlbSize>0?(u.processed?fmt(u.tlbH/u.processed*100,1)+"%":"—"):"—",t("kTlb")],
+    [u.processed?fmtTime(eat):"—",t("kEat")]
+  ];
+  $("kpis").innerHTML=items.map(x=>`<div class="kpi"><div class="v pop">${x[0]}</div><div class="l">${x[1]}</div></div>`).join("");
+  $("dashNote").textContent=state.algo+" · "+(state.cfg?state.cfg.frames:3)+" "+t("framesWord")+" · "+(cfg.tlbSize>0?"TLB "+cfg.tlbSize:t("tlbOff"))+(state.stale?" — "+t("stale"):"");
+}
+function renderTape(){
+  const r=cur();
+  $("tape").innerHTML=state.refs.map((ref,i)=>{
+    const cls=i<state.step-1?"done":i===state.step-1?"cur"+(r&&!r.steps[i].hit?" faultCur":""):"";
+    return`<div class="ref ${cls}">${ref.page}${ref.write?"<small>W</small>":""}</div>`;
+  }).join("");
+}
+function renderFrames(){
+  const u=upto(),last=u.last;
+  $("framesViz").innerHTML=u.frames.map((s,j)=>{
+    if(!s)return`<div class="frame"><div class="pg">·</div><div class="meta">${t("emptyFrame")} ${j}</div></div>`;
+    const cls=last&&last.frameIdx===j?(last.hit?"hit":"loaded"):"";
+    const meta=state.algo==="CLOCK"?`${t("refBit")}: ${s.refBit}`:state.algo==="LFU"?`${t("freq")}: ${s.freq}`:state.algo==="FIFO"?`${t("loadedAt")} ${s.loadedAt+1}`:`${t("lastUse")} ${s.lastUse+1}`;
+    return`<div class="frame full ${cls}">${s.dirty?`<span class="dirty" title="${t("dirtyT")}">●</span>`:""}<div class="pg">${s.page}</div><div class="meta">F${j} · ${meta}${s.dirty?" · "+t("dirtyWord"):""}</div></div>`;
+  }).join("");
+  if(!last){$("verdict").textContent=t("ready");return}
+  let v=last.hit?t("vHit",{i:last.i+1,p:last.page}):t("vFault",{i:last.i+1,p:last.page});
+  if(!last.hit)v+=last.evicted===null?t("vFree"):t("vEvict",{e:last.evicted,p:last.page,wb:last.writeback?t("vWb"):""});
+  if(state.cfg.tlbSize>0)v+=last.tlbHit?t("vTlbHit"):t("vTlbMiss");
+  $("verdict").innerHTML=v.replace(/</g,"&lt;");
+}
+function drawBars(cv,labels,values,colors){
+  const ctx=cv.getContext("2d"),W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
+  const max=Math.max(...values,1),bw=W/(labels.length*1.7),base=H-38,top=26;
+  ctx.strokeStyle="rgba(255,255,255,.25)";ctx.beginPath();ctx.moveTo(8,base);ctx.lineTo(W-8,base);ctx.stroke();
+  labels.forEach((lb,i)=>{
+    const x=W*(i+0.6)/labels.length-bw/2,h=(base-top)*values[i]/max;
+    const g=ctx.createLinearGradient(0,base-h,0,base);g.addColorStop(0,colors[i]);g.addColorStop(1,"rgba(124,58,237,.55)");
+    ctx.fillStyle=g;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,base-h,bw,h,7);else ctx.rect(x,base-h,bw,h);ctx.fill();
+    ctx.fillStyle="#eef2ff";ctx.font="bold 17px system-ui";ctx.textAlign="center";ctx.fillText(values[i],x+bw/2,base-h-7);
+    ctx.fillStyle="#9fb0d8";ctx.font="14px system-ui";ctx.fillText(lb,x+bw/2,base+21);
+  });
+}
+function drawLines(cv,series){
+  const ctx=cv.getContext("2d"),W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
+  const all=series.flatMap(s=>s.values),max=Math.max(...all,1),min=Math.min(...all,0);
+  const L=42,R=W-14,T=36,B=H-36,x=i=>L+(R-L)*i/9,y=v=>B-(B-T)*(v-min)/Math.max(1,max-min);
+  ctx.strokeStyle="rgba(255,255,255,.22)";ctx.beginPath();ctx.moveTo(L,T);ctx.lineTo(L,B);ctx.lineTo(R,B);ctx.stroke();
+  ctx.fillStyle="#9fb0d8";ctx.font="12px system-ui";ctx.textAlign="center";
+  for(let i=0;i<10;i++)ctx.fillText(String(i+1),x(i),B+18);
+  ctx.textAlign="right";ctx.fillText(String(max),L-5,y(max)+4);ctx.fillText(String(min),L-5,y(min)+4);
+  series.forEach((s,si)=>{
+    ctx.strokeStyle=s.color;ctx.lineWidth=2.6;ctx.beginPath();
+    s.values.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.stroke();
+    s.values.forEach((v,i)=>{ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(x(i),y(v),3.4,0,7);ctx.fill()});
+    ctx.fillStyle=s.color;ctx.font="bold 13px system-ui";ctx.textAlign="left";ctx.fillText(s.name,L+8+si*86,18);
+  });
+}
+function faultsByFrames(algo){const out=[];for(let f=1;f<=10;f++)out.push(simulate(state.refs,f,algo,0).faults);return out}
+function renderCharts(){
+  if(!state.refs.length)return;
+  const cols=["#38bdf8","#34d399","#fbbf24","#a78bfa","#fb7185"];
+  drawBars($("chartAlgo"),ALGOS,ALGOS.map(a=>state.results[a].faults),cols);
+  drawLines($("chartFrames"),[
+    {name:"FIFO",color:"#38bdf8",values:faultsByFrames("FIFO")},
+    {name:"LRU",color:"#34d399",values:faultsByFrames("LRU")},
+    {name:"OPT",color:"#fbbf24",values:faultsByFrames("OPT")}
+  ]);
+}
+function renderCompare(){
+  const n=state.refs.length,cfg=state.cfg;
+  const best=Math.min(...ALGOS.map(a=>state.results[a].faults));
+  let h=`<tr><th>${t("thAlgo")}</th><th>${t("thFaults")}</th><th>${t("thRate")}</th><th>${t("thHits")}</th><th>${t("thWb")}</th><th>${t("thTlb")}</th><th>${t("thEat")}</th></tr>`;
+  for(const a of ALGOS){const r=state.results[a];
+    h+=`<tr class="${r.faults===best?"best":""} ${a===state.algo?"sel":""}"><td><b>${a}</b></td><td>${r.faults}</td><td>${fmt(r.faults/n*100,1)}%</td><td>${r.hits}</td><td>${r.writebacks}</td><td>${cfg.tlbSize>0?fmt(r.tlbHits/n*100,1)+"%":"—"}</td><td>${fmtTime(eatNs(n,r.tlbHits,r.tlbMisses,r.faults,r.writebacks,cfg))}</td></tr>`;}
+  $("compareTable").innerHTML=h;
+}
+function renderInsights(){
+  const n=state.refs.length,cfg=state.cfg;
+  const minF=Math.min(...ALGOS.map(a=>state.results[a].faults));
+  const bestAlgo=ALGOS.filter(a=>state.results[a].faults===minF).join(" = ");
+  const fifo=faultsByFrames("FIFO");let bel=null;
+  for(let i=1;i<fifo.length;i++)if(fifo[i]>fifo[i-1]){bel={f1:fifo[i-1],n1:i,f2:fifo[i],n2:i+1};break}
+  const ws=workingSet(state.refs,10);
+  const sel=cur(),rate=sel.faults/n*100;
+  const uniq=new Set(state.refs.map(r=>r.page)).size;
+  const cards=[
+    [t("bestT"),t("bestB",{a:bestAlgo,f:minF,n})],
+    [t("beladyT"),bel?t("beladyYes",bel):t("beladyNo")],
+    [t("wsT",{w:Math.min(10,n)}),t("wsB",{w:Math.min(10,n),avg:fmt(ws.avg,2),max:ws.max,fr:cfg.frames})],
+    [t("thrashT"),(rate>50&&cfg.frames<ws.avg)?t("thrashHi",{a:state.algo,r:fmt(rate,1),fr:cfg.frames,ws:fmt(ws.avg,2)}):((rate>30&&cfg.frames<ws.avg)||rate>50)?t("thrashMid",{a:state.algo,r:fmt(rate,1),fr:cfg.frames,ws:fmt(ws.avg,2)}):t("thrashLo",{a:state.algo,r:fmt(rate,1),fr:cfg.frames,ws:fmt(ws.avg,2)})],
+    [t("uniqT"),t("uniqB",{u:uniq,n})],
+    [t("eatT"),cfg.tlbSize>0?t("eatB",{tt:cfg.tlbTime,mt:cfg.memTime,ft:fmt(cfg.faultTime,0),wb:fmt(cfg.wbTime,0)}):t("eatBOff",{mt:cfg.memTime,ft:fmt(cfg.faultTime,0),wb:fmt(cfg.wbTime,0)})]
+  ];
+  $("insights").innerHTML=cards.map(c=>`<div class="insight"><b>${c[0]}</b><br>${c[1]}</div>`).join("");
+}
+function renderSteps(){
+  const r=cur();if(!r)return;
+  let h=`<tr><th>${t("thStep")}</th><th>${t("thRef")}</th><th>${t("thResult")}</th><th>${t("thEvicted")}</th><th>TLB</th><th>${t("thFrames")}</th></tr>`;
+  h+=r.steps.map(s=>`<tr class="${s.i===state.step-1?"sel":""}"><td>${s.i+1}</td><td>${s.page}${s.write?"w":""}</td><td>${s.hit?"✅ "+t("hit"):"❌ "+t("fault")}</td><td>${s.evicted===null?t("none"):s.evicted+(s.writeback?" ●":"")}</td><td>${state.cfg.tlbSize>0?(s.tlbHit?"✅":"—"):t("offWord")}</td><td dir="ltr">${s.frames.map(f=>f?f.page+(f.dirty?"*":""):"·").join(" | ")}</td></tr>`).join("");
+  $("stepsTable").innerHTML=h;
+}
+function renderAlgoRow(){
+  const row=$("algoRow");
+  if(!row.children.length){
+    row.innerHTML=ALGOS.map(a=>`<button type="button" class="ghost" data-algo="${a}" aria-pressed="false">${a}</button>`).join("");
+    row.querySelectorAll("[data-algo]").forEach(b=>b.onclick=()=>{state.algo=b.dataset.algo;renderAll()});
+  }
+  row.querySelectorAll("[data-algo]").forEach(b=>{const on=b.dataset.algo===state.algo;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+}
+function renderAll(){renderAlgoRow();renderKpis();renderTape();renderFrames();renderCharts();renderCompare();renderInsights();renderSteps();translateAddr(false)}
+function setStep(n,logIt=false){
+  const prev=state.step;
+  state.step=Math.max(0,Math.min(state.refs.length,n));
+  if(state.step===prev)logIt=false;
+  renderKpis();renderTape();renderFrames();renderSteps();translateAddr(false);
+  if(logIt&&state.step>0){const s=cur().steps[state.step-1];addLog(t("logStep",{i:s.i+1,p:s.page,r:s.hit?t("hit"):t("fault")}))}
+}
+function stopPlay(){state.playing=false;clearInterval(state.timer);$("playBtn").textContent=t("play")}
+function translateAddr(announce=true){
+  const raw=$("va").value.trim();let va=null;
+  if(/^0[xX][0-9a-fA-F]+$/.test(raw))va=parseInt(raw,16);
+  else if(/^\d+$/.test(raw))va=+raw;
+  if(va===null||!isFinite(va)||va<0||va>Number.MAX_SAFE_INTEGER){$("addrOut").textContent=t("addrBad");return}
+  const ps=+$("pageSize").value,page=Math.floor(va/ps),off=va%ps,bits=Math.log2(ps);
+  const u=upto(),fi=u.frames.findIndex(f=>f&&f.page===page);
+  if(fi<0){$("addrOut").innerHTML=`${t("addrPage")}: <b>${page}</b> · ${t("addrOff")}: <b>${off}</b> (${t("addrBits",{b:bits})})<br><span class="no">❌ ${t("addrFault",{p:page})}</span>`;return}
+  const phys=fi*ps+off;
+  $("addrOut").innerHTML=`${t("addrPage")}: <b>${page}</b> · ${t("addrOff")}: <b>${off}</b> (${t("addrBits",{b:bits})}) · ${t("addrFrame")}: <b>F${fi}</b><br><span class="ok">✅ ${t("addrPhys")}: <b dir="ltr">0x${phys.toString(16).toUpperCase()}</b> (${phys})</span>`;
+}
+function download(name,content,type){
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function applyLang(){
+  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-i]").forEach(el=>el.textContent=t(el.dataset.i));
+  $("langBtn").textContent=lang==="ar"?"English":"العربية";
+  $("sabInput").placeholder=t("askPh");
+  $("playBtn").textContent=state.playing?t("pause"):t("play");
+  renderQuick();
+  if(state.lastErr)$("err").textContent=t(state.lastErr.key,state.lastErr.params);
+  if(state.refs.length)renderAll();
+}
+const PRESETS={
+ textbook:"7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2, 1, 2, 0, 1, 7, 0, 1",
+ belady:"1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5",
+ loop:"1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4",
+ dirty:"5w, 6, 7w, 5, 8, 6w, 9, 5, 7, 8w, 9, 6"
+};
+document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{$("refs").value=PRESETS[b.dataset.preset];if(b.dataset.preset==="belady"){$("frames").value=3;$("framesVal").textContent=3}stopPlay();computeAll(true,true)});
+$("frames").oninput=e=>$("framesVal").textContent=e.target.value;
+$("tlbSize").oninput=e=>$("tlbVal").textContent=e.target.value;
+$("runBtn").onclick=()=>{stopPlay();computeAll(true,true)};
+["refs","frames","tlbSize","tlbTime","memTime","faultTime","wbTime"].forEach(id=>$(id).addEventListener("input",()=>{if(state.refs.length&&!state.stale){state.stale=true;renderKpis()}}));
+$("resetBtn").onclick=()=>{stopPlay();setStep(0)};
+$("backBtn").onclick=()=>{stopPlay();setStep(state.step-1)};
+$("stepBtn").onclick=()=>{stopPlay();setStep(state.step+1,true)};
+$("endBtn").onclick=()=>{stopPlay();setStep(state.refs.length,true)};
+$("playBtn").onclick=()=>{
+  if(state.playing){stopPlay();return}
+  if(state.step>=state.refs.length)state.step=0;
+  state.playing=true;$("playBtn").textContent=t("pause");
+  const tick=()=>{if(state.step>=state.refs.length){stopPlay();return}setStep(state.step+1);if(state.step>=state.refs.length)stopPlay()};
+  state.timer=setInterval(tick,+$("speed").value);tick();
+};
+$("speed").oninput=()=>{if(state.playing){clearInterval(state.timer);state.timer=setInterval(()=>{if(state.step>=state.refs.length){stopPlay();return}setStep(state.step+1);if(state.step>=state.refs.length)stopPlay()},+$("speed").value)}};
+$("genBtn").onclick=()=>{
+  const len=Math.max(5,Math.min(500,Math.floor(+$("genLen").value)||40)),pages=Math.max(2,Math.min(200,Math.floor(+$("genPages").value)||12)),seed=Math.floor(+$("genSeed").value)||42;
+  $("genLen").value=len;$("genPages").value=pages;$("genSeed").value=seed;
+  $("refs").value=genLocality(len,pages,seed).join(", ");stopPlay();
+  addLog(t("logGen",{n:len,s:seed}));computeAll(true,true);
+};
+$("saveBtn").onclick=()=>{
+  if(!computeAll(false))return;
+  storeSet("vm-scenario",JSON.stringify({refs:$("refs").value,cfg:readCfg(),algo:state.algo,va:$("va").value,pageSize:$("pageSize").value,
+    gen:{len:$("genLen").value,pages:$("genPages").value,seed:$("genSeed").value},speed:$("speed").value,step:state.step}));
+  addLog(t("saved"));$("err").style.color="var(--good)";$("err").textContent=t("saved");
+};
+$("csvBtn").onclick=()=>{
+  if(!computeAll(false))return;
+  const r=cur();if(!r)return;
+  const rows=[["step","page","write","result","evicted","writeback","tlb_hit","frames"].join(",")];
+  r.steps.forEach(s=>rows.push([s.i+1,s.page,s.write,s.hit?"hit":"fault",s.evicted??"",s.writeback,state.cfg.tlbSize>0?s.tlbHit:"",'"'+s.frames.map(f=>f?f.page+(f.dirty?"*":""):"").join("|")+'"'].join(",")));
+  download("virtual-memory-"+state.algo.toLowerCase()+"-steps.csv",rows.join("\n"),"text/csv");
+};
+$("jsonBtn").onclick=()=>{
+  if(!computeAll(false))return;
+  const out={project:"Virtual Memory & Paging Lab",by:"Programmer Mortada / المبرمج مرتضى",config:state.cfg,selectedAlgorithm:state.algo,references:state.refs,
+    results:Object.fromEntries(ALGOS.map(a=>[a,{faults:state.results[a].faults,hits:state.results[a].hits,writebacks:state.results[a].writebacks,tlbHits:state.results[a].tlbHits,tlbMisses:state.results[a].tlbMisses,eatNs:eatNs(state.refs.length,state.results[a].tlbHits,state.results[a].tlbMisses,state.results[a].faults,state.results[a].writebacks,state.cfg),steps:state.results[a].steps}]))};
+  download("virtual-memory-paging-lab.json",JSON.stringify(out,null,2),"application/json");
+};
+$("addrBtn").onclick=()=>translateAddr(true);
+$("pageSize").onchange=()=>translateAddr(false);
+$("langBtn").onclick=()=>{lang=lang==="ar"?"en":"ar";storeSet("vm-lang",lang);applyLang();addLog(t("logLang"))};
+
+/* ===== Sabouna AI assistant ===== */
+let sabHistory=[],sabGreeted=false;
+function sabSay(text,me=false){const d=document.createElement("div");d.className="msg"+(me?" me":"");d.textContent=text;$("sabMsgs").appendChild(d);$("sabMsgs").scrollTop=1e9;return d}
+function renderQuick(){$("sabQuick").innerHTML=[t("q1"),t("q2"),t("q3"),t("q4")].map(q=>`<button type="button">${q}</button>`).join("");
+  $("sabQuick").querySelectorAll("button").forEach(b=>b.onclick=()=>sabAsk(b.textContent))}
+function sabLocal(q){
+  const s=q.toLowerCase(),ar=lang==="ar",u=upto(),n=state.refs.length;
+  const minF=n?Math.min(...ALGOS.map(a=>state.results[a].faults)):0;
+  const best=ALGOS.filter(a=>state.results[a]&&state.results[a].faults===minF).join(" = ");
+  if(/belady|بيلادي|شذوذ/.test(s)){const f=faultsByFrames("FIFO");let bel=null;for(let i=1;i<f.length;i++)if(f[i]>f[i-1]){bel={f1:f[i-1],n1:i,f2:f[i],n2:i+1};break}
+    return (ar?"شذوذ Belady: في FIFO قد تزيد أخطاء الصفحات عند زيادة الإطارات، عكس الحدس. ":"Belady's anomaly: with FIFO, adding frames can increase page faults, against intuition. ")+(bel?t("beladyYes",bel):t("beladyNo"))}
+  if(/نتائج|بياناتي|results|my data|أخطاء|faults|كم خطأ/.test(s)&&n)
+    return ar?`على بياناتك الحالية (${n} مرجعاً، ${state.cfg.frames} إطارات): ${ALGOS.map(a=>a+"="+state.results[a].faults+" خطأ").join("، ")}. الأفضل ${best}. في التشغيل وصلت للخطوة ${u.processed}: ${u.faults} خطأ و${u.hits} إصابة و${u.wb} كتابة راجعة.`
+             :`On your current data (${n} references, ${state.cfg.frames} frames): ${ALGOS.map(a=>a+"="+state.results[a].faults+" faults").join(", ")}. Best is ${best}. Playback is at step ${u.processed}: ${u.faults} faults, ${u.hits} hits, ${u.wb} write-backs.`;
+  if(/eat|زمن الوصول|effective|tlb/.test(s))
+    return ar?"EAT هو متوسط زمن الوصول الفعلي: إصابة TLB تكلّف زمن TLB + زمن ذاكرة، وإخفاق TLB مع صفحة مقيمة يضيف قراءة جدول الصفحات (ذاكرة إضافية)، وخطأ الصفحة يضيف زمن خدمة القرص، والصفحة المتّسخة تضيف كتابة راجعة. كلها محسوبة من عدّادات بياناتك الفعلية في لوحة التحكم."
+             :"EAT is the average effective access time: a TLB hit costs TLB + memory time, a TLB miss with a resident page adds a page-table memory access, a page fault adds disk service time, and a dirty page adds a write-back. It is computed from your real counters in the dashboard.";
+  if(/fifo|lru|opt|clock|lfu|خوارزم|algorithm/.test(s))
+    return ar?"FIFO يرحّل الأقدم تحميلاً، LRU الأقل استخداماً مؤخراً، OPT الأبعد استخداماً مستقبلاً (حدّ نظري)، Clock نسخة عملية من LRU ببت مرجع وعقرب، وLFU الأقل تكراراً. قارنها كلها على بياناتك في جدول المقارنة."
+             :"FIFO evicts the oldest loaded page, LRU the least recently used, OPT the page used furthest in the future (theoretical bound), Clock is a practical LRU approximation with a reference bit and hand, and LFU evicts the least frequently used. Compare them all on your data in the table.";
+  if(/كيف (أستخدم|استخدم|أشغّل|اشغل|أستعمل)|طريقة الاستخدام|how (do i|to) (use|run|operate)|how does (this|the) (lab|project|tool) work/.test(s))
+    return ar?"١) اكتب سلسلة مراجع أو اختر مثالاً جاهزاً أو ولّد نمط محلية. ٢) حرّك عدد الإطارات وحجم TLB. ٣) اضغط «احسب وقارن». ٤) شغّل خطوة بخطوة وشاهد الإطارات والترحيل والكتابات الراجعة. ٥) جرّب ترجمة عنوان افتراضي وصدّر CSV/JSON."
+             :"1) Type a reference string, pick a preset, or generate a locality pattern. 2) Set frames and TLB size. 3) Press Compute & compare. 4) Play step by step and watch frames, evictions and write-backs. 5) Translate a virtual address and export CSV/JSON.";
+  if(/شنو هذا|ما هذا المشروع|what is (this|the) (project|lab|tool|app)|هذا المشروع|this project|من صنع|who made|منو أنت|who are you|^(صابونة|sabouna)\b/.test(s))
+    return ar?"أنا صابونة AI، مساعد هذا المشروع من المبرمج مرتضى. المشروع مختبر الذاكرة الافتراضية: يحسب فعلياً أخطاء الصفحات لخمس خوارزميات استبدال على سلسلة مراجعك، مع TLB وزمن وصول فعّال وكشف شذوذ Belady وترجمة عناوين — كلها محلياً في متصفحك."
+             :"I am Sabouna AI, this project's assistant by Programmer Mortada. This Virtual Memory Lab really computes page faults for five replacement algorithms on your reference string, with TLB, effective access time, Belady detection and address translation — all locally in your browser.";
+  return null;
+}
+async function sabAsk(q){
+  if(!q.trim())return;
+  sabSay(q,true);$("sabInput").value="";
+  const local=sabLocal(q);
+  if(local){sabSay(local);return}
+  const thinking=sabSay(lang==="ar"?"صابونة تفكّر… 🔴":"Sabouna is thinking… 🔴");
+  try{
+    const ctrl=new AbortController();setTimeout(()=>ctrl.abort(),25000);
+    const res=await fetch("https://sabouna-ai-production.up.railway.app/api/assistant/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:ctrl.signal,
+      body:JSON.stringify({message:q,project:"Virtual Memory & Paging Lab",lang,history:sabHistory.slice(-10)})});
+    const data=await res.json().catch(()=>({}));
+    thinking.textContent=data.reply||data.error||(lang==="ar"?"خدمة صابونة غير متاحة حالياً — جرّب سؤالاً عن المشروع أو بياناتك وسأجيب محلياً.":"Sabouna service is unavailable right now — ask about the project or your data and I will answer locally.");
+    if(data.reply)sabHistory.push({role:"user",content:q},{role:"assistant",content:data.reply});
+  }catch(e){thinking.textContent=lang==="ar"?"خدمة صابونة غير متاحة حالياً — جرّب سؤالاً عن المشروع أو بياناتك وسأجيب محلياً.":"Sabouna service is unavailable right now — ask about the project or your data and I will answer locally."}
+}
+$("sabForm").onsubmit=e=>{e.preventDefault();sabAsk($("sabInput").value)};
+$("sabBtn").onclick=()=>{
+  const p=$("sabPanel"),open=p.classList.toggle("open");
+  $("sabBtn").setAttribute("aria-expanded",open);
+  if(open&&!sabGreeted){sabGreeted=true;sabSay(lang==="ar"?"هلا! أنا صابونة AI 🔴 اسألني عن الذاكرة الافتراضية أو عن نتائجك الحالية.":"Hi! I am Sabouna AI 🔴 Ask me about virtual memory or your current results.")}
+  if(open)$("sabInput").focus();
+};
+document.addEventListener("pointerdown",e=>moveEyes(e));
+document.addEventListener("pointermove",e=>moveEyes(e));
+function moveEyes(e){
+  const b=$("sabBtn").getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2;
+  const dx=e.clientX-cx,dy=e.clientY-cy,d=Math.max(1,Math.hypot(dx,dy));
+  const x=dx/d*3.2,y=dy/d*3.2;
+  document.querySelectorAll("#sabBtn .pupil").forEach(p=>p.style.transform=`translate(${x}px,${y}px)`);
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("sabPanel").classList.contains("open")){$("sabPanel").classList.remove("open");$("sabBtn").setAttribute("aria-expanded","false");$("sabBtn").focus()}});
+
+/* Restore saved scenario */
+try{
+  const saved=JSON.parse(storeGet("vm-scenario")||"null");
+  if(saved&&typeof saved==="object"&&typeof saved.refs==="string"&&!parseRefs(saved.refs).error&&saved.cfg&&typeof saved.cfg==="object"){
+    const clamp=(v,lo,hi,d)=>{v=Math.floor(+v);return isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
+    const time=(v,d)=>{v=+v;return isFinite(v)&&v>=0&&v<=1e9?v:d};
+    $("refs").value=saved.refs;
+    $("frames").value=clamp(saved.cfg.frames,1,12,3);$("framesVal").textContent=$("frames").value;
+    $("tlbSize").value=clamp(saved.cfg.tlbSize,0,16,4);$("tlbVal").textContent=$("tlbSize").value;
+    $("tlbTime").value=time(saved.cfg.tlbTime,20);$("memTime").value=time(saved.cfg.memTime,100)||100;
+    $("faultTime").value=time(saved.cfg.faultTime,8000);$("wbTime").value=time(saved.cfg.wbTime,4000);
+    state.algo=ALGOS.includes(saved.algo)?saved.algo:"LRU";
+    if(typeof saved.va==="string")$("va").value=saved.va;
+    if(["1024","4096","16384","65536","2097152"].includes(String(saved.pageSize)))$("pageSize").value=String(saved.pageSize);
+    if(saved.gen){$("genLen").value=clamp(saved.gen.len,5,500,40);$("genPages").value=clamp(saved.gen.pages,2,200,12);$("genSeed").value=Math.floor(+saved.gen.seed)||42}
+    if(saved.speed)$("speed").value=clamp(saved.speed,150,1800,750);
+    if(saved.step)state.step=clamp(saved.step,0,500,0);
+    setTimeout(()=>addLog(t("loaded")),50);
+  }
+}catch(e){}
+if(matchMedia("(prefers-reduced-motion: reduce)").matches)document.querySelectorAll("svg").forEach(s=>{if(s.pauseAnimations)s.pauseAnimations()});
+applyLang();
+computeAll();
+</script>
+</body>
+</html>
